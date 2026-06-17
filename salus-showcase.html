@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salus — Showcase</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    min-height: 100vh;
+    padding: 48px 40px 64px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 48px;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-mark {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, #00C7B1, #00E5CC);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 16px rgba(0,199,177,0.4);
+  }
+  .header-title { font-size: 28px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+  .header-sub { font-size: 14px; color: #666; margin-top: 2px; }
+
+  .export-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: 100px;
+    background: #00C7B1; color: #fff;
+    border: none; cursor: pointer;
+    font-family: inherit; font-size: 15px; font-weight: 600;
+    transition: all 0.2s;
+    box-shadow: 0 4px 16px rgba(0,199,177,0.35);
+  }
+  .export-btn:hover { background: #00A896; transform: translateY(-1px); }
+  .export-btn:active { transform: scale(0.97); }
+  .export-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 32px;
+  }
+  @media (max-width: 1400px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .phone { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .phone-label { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  .phone-shell {
+    position: relative;
+    width: 195px; height: 422px;
+    border-radius: 22px;
+    background: #1a1a1a;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 20px 60px rgba(0,0,0,0.6);
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .phone-shell:hover {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 32px 80px rgba(0,0,0,0.7);
+  }
+  .phone-shell iframe {
+    position: absolute;
+    top: 0; left: 0;
+    width: 390px; height: 844px;
+    border: none;
+    transform-origin: top left;
+    transform: scale(0.5);
+    pointer-events: none;
+  }
+  .notch {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 80px; height: 18px;
+    background: #1a1a1a;
+    border-radius: 0 0 12px 12px;
+    z-index: 10;
+  }
+
+  /* Progress modal */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.88);
+    z-index: 100; align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+  }
+  .overlay.show { display: flex; }
+  .overlay-icon { font-size: 40px; margin-bottom: 4px; }
+  .overlay-text { font-size: 20px; font-weight: 700; color: #fff; }
+  .overlay-sub { font-size: 14px; color: #666; }
+  .progress-wrap { width: 320px; height: 4px; background: #333; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #00C7B1, #00E5CC); border-radius: 2px; width: 0%; transition: width 0.4s ease; }
+
+  .footer { margin-top: 48px; text-align: center; font-size: 13px; color: #444; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-mark">🌿</div>
+    <div>
+      <div class="header-title">Salus</div>
+      <div class="header-sub">15 screens</div>
+    </div>
+  </div>
+  <button class="export-btn" onclick="exportPNG()" id="exportBtn">⬇ Export as PNG</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-icon">📸</div>
+  <div class="overlay-text" id="overlayText">Capturing screens…</div>
+  <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="overlay-sub" id="overlaySub">Please wait</div>
+</div>
+
+<div class="footer">Salus Health App · HCI Project Redesign</div>
+
+<script>
+const screenList = [
+  { key: 'welcome',          label: 'Welcome' },
+  { key: 'login',            label: 'Log In' },
+  { key: 'register',         label: 'Register' },
+  { key: 'home',             label: 'Home' },
+  { key: 'chat-doctor',      label: 'Chat Doctor' },
+  { key: 'chat-window',      label: 'Chat Window' },
+  { key: 'lab-test',         label: 'Lab Test' },
+  { key: 'vaccination',      label: 'Vaccination' },
+  { key: 'consultation',     label: 'Consultation' },
+  { key: 'lab-results',      label: 'Lab Results' },
+  { key: 'clinic-locations', label: 'Clinic Locations' },
+  { key: 'health-plan',      label: 'Health Plan' },
+  { key: 'health-shop',      label: 'Health Shop' },
+  { key: 'my-order',         label: 'My Order' },
+  { key: 'profile',          label: 'Profile & Settings' },
+];
+
+const grid = document.getElementById('grid');
+const iframes = [];
+
+screenList.forEach(({ key, label }) => {
+  const phone = document.createElement('div');
+  phone.className = 'phone';
+  phone.innerHTML = `
+    <div class="phone-shell">
+      <div class="notch"></div>
+      <iframe src="salus.html" data-key="${key}" title="${label}"></iframe>
+    </div>
+    <div class="phone-label">${label}</div>
+  `;
+  grid.appendChild(phone);
+  const iframe = phone.querySelector('iframe');
+  iframes.push(iframe);
+
+  // After the iframe loads, navigate it to the correct screen
+  iframe.addEventListener('load', () => {
+    setTimeout(() => {
+      try {
+        if (key !== 'welcome') {
+          iframe.contentWindow.go(key);
+        }
+      } catch(e) {
+        console.warn('iframe nav failed:', key, e);
+      }
+    }, 150);
+  });
+});
+
+// ── Wait for all iframes to be ready ──
+function waitForIframe(iframe) {
+  return new Promise(resolve => {
+    if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+      resolve(); return;
+    }
+    iframe.addEventListener('load', resolve, { once: true });
+    setTimeout(resolve, 5000); // fallback
+  });
+}
+
+// ── Round rect helper ──
+function roundedClip(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y,     x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x,     y + h, r);
+  ctx.arcTo(x,     y + h, x,     y,     r);
+  ctx.arcTo(x,     y,     x + w, y,     r);
+  ctx.closePath();
+}
+
+// ── Export ──
+async function exportPNG() {
+  const btn = document.getElementById('exportBtn');
+  const overlay = document.getElementById('overlay');
+  const progressFill = document.getElementById('progressFill');
+  const overlayText = document.getElementById('overlayText');
+  const overlaySub = document.getElementById('overlaySub');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Working…';
+  overlay.classList.add('show');
+
+  overlayText.textContent = 'Waiting for screens to load…';
+  overlaySub.textContent = 'This may take a few seconds';
+  progressFill.style.width = '5%';
+
+  // Wait for all iframes
+  await Promise.all(iframes.map(waitForIframe));
+  await new Promise(r => setTimeout(r, 1500));
+
+  progressFill.style.width = '15%';
+  overlayText.textContent = 'Capturing screens…';
+
+  // Layout constants (all in px on the output canvas)
+  const SCALE       = 2;       // retina
+  const COLS        = 5;
+  const ROWS        = Math.ceil(screenList.length / COLS);
+  const PAD         = 48  * SCALE;
+  const PHONE_W     = 195 * SCALE;   // = 390px — matches #app width
+  const PHONE_H     = 422 * SCALE;   // = 844px — matches #app height
+  const GAP_X       = 32  * SCALE;
+  const GAP_Y       = 52  * SCALE;
+  const LABEL_H     = 28  * SCALE;
+  const HEADER_H    = 80  * SCALE;
+  const RADIUS      = 22  * SCALE;
+
+  const CELL_H = PHONE_H + LABEL_H;
+  const TOTAL_W = PAD * 2 + COLS * PHONE_W + (COLS - 1) * GAP_X;
+  const TOTAL_H = PAD + HEADER_H + ROWS * CELL_H + (ROWS - 1) * GAP_Y + PAD;
+
+  const canvas = document.createElement('canvas');
+  canvas.width  = TOTAL_W;
+  canvas.height = TOTAL_H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#111111';
+  ctx.fillRect(0, 0, TOTAL_W, TOTAL_H);
+
+  // Header
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `bold ${28 * SCALE}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.fillText('Salus', PAD, PAD + 30 * SCALE);
+  ctx.fillStyle = '#666666';
+  ctx.font = `${14 * SCALE}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.fillText('15 screens', PAD, PAD + 52 * SCALE);
+
+  // Capture each screen
+  for (let i = 0; i < iframes.length; i++) {
+    const col = i % COLS;
+    const row = Math.floor(i / COLS);
+    const x = PAD + col * (PHONE_W + GAP_X);
+    const y = PAD + HEADER_H + row * (CELL_H + GAP_Y);
+
+    // Phone shell shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 30 * SCALE;
+    ctx.shadowOffsetY = 12 * SCALE;
+    ctx.fillStyle = '#1a1a1a';
+    roundedClip(ctx, x, y, PHONE_W, PHONE_H, RADIUS);
+    ctx.fill();
+    ctx.restore();
+
+    // Capture the #app element from the iframe
+    try {
+      const doc = iframes[i].contentDocument;
+      const iframeWin = iframes[i].contentWindow;
+      const appEl = doc && doc.getElementById('app');
+
+      if (appEl) {
+        // 1. Freeze all CSS transitions so there's no mid-animation opacity
+        const freezeStyle = doc.createElement('style');
+        freezeStyle.id = '__cap_freeze__';
+        freezeStyle.textContent = '* { transition: none !important; animation: none !important; }';
+        doc.head.appendChild(freezeStyle);
+
+        // 2. Navigate to the correct screen (instantaneous now that transitions are off)
+        const navKey = screenList[i].key;
+        try { iframeWin.go(navKey); } catch(e) {}
+
+        // 3. Small wait for layout reflow & repaint
+        await new Promise(r => setTimeout(r, 80));
+
+        const sc = await html2canvas(appEl, {
+          scale: 1,
+          backgroundColor: '#F2F2F7',
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+          removeContainer: true,
+        });
+
+        // 4. Restore transitions
+        const frozenStyle = doc.getElementById('__cap_freeze__');
+        if (frozenStyle) frozenStyle.remove();
+
+        // Clip to phone shape and draw
+        ctx.save();
+        roundedClip(ctx, x, y, PHONE_W, PHONE_H, RADIUS);
+        ctx.clip();
+        ctx.drawImage(sc, x, y, PHONE_W, PHONE_H);
+        ctx.restore();
+      } else {
+        throw new Error('no app element');
+      }
+    } catch (e) {
+      // Fallback: light grey phone
+      ctx.save();
+      ctx.fillStyle = '#F2F2F7';
+      roundedClip(ctx, x, y, PHONE_W, PHONE_H, RADIUS);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Notch
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath();
+    ctx.roundRect(x + PHONE_W/2 - 40*SCALE/2, y, 40*SCALE, 9*SCALE, [0, 0, 6*SCALE, 6*SCALE]);
+    ctx.fill();
+
+    // Phone border
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1 * SCALE;
+    roundedClip(ctx, x, y, PHONE_W, PHONE_H, RADIUS);
+    ctx.stroke();
+    ctx.restore();
+
+    // Label
+    ctx.fillStyle = '#888888';
+    ctx.font = `600 ${11 * SCALE}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.letterSpacing = '0.6px';
+    ctx.textAlign = 'center';
+    ctx.fillText(screenList[i].label.toUpperCase(), x + PHONE_W / 2, y + PHONE_H + 18 * SCALE);
+    ctx.textAlign = 'left';
+
+    progressFill.style.width = (15 + ((i + 1) / iframes.length) * 80) + '%';
+    overlaySub.textContent = `${i + 1} of ${iframes.length} screens done`;
+    await new Promise(r => setTimeout(r, 50));
+  }
+
+  progressFill.style.width = '100%';
+  overlayText.textContent = '✅ Done!';
+  overlaySub.textContent = 'Saving PNG…';
+  await new Promise(r => setTimeout(r, 400));
+
+  const link = document.createElement('a');
+  link.download = 'salus-all-screens.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+
+  await new Promise(r => setTimeout(r, 1000));
+  overlay.classList.remove('show');
+  btn.disabled = false;
+  btn.innerHTML = '⬇ Export as PNG';
+}
+</script>
+</body>
+</html>

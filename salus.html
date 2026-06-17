@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Salus — Your Health Companion</title>
+<style>
+  :root {
+    --bg: #F2F2F7;
+    --surface: #FFFFFF;
+    --surface2: #F2F2F7;
+    --primary: #00C7B1;
+    --primary-dark: #00A896;
+    --primary-light: #E0FAF7;
+    --blue: #007AFF;
+    --red: #FF3B30;
+    --green: #34C759;
+    --orange: #FF9500;
+    --purple: #AF52DE;
+    --text: #1C1C1E;
+    --text2: #636366;
+    --text3: #AEAEB2;
+    --separator: #E5E5EA;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --radius-pill: 100px;
+    --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    --nav-h: 56px;
+    --tab-h: 83px;
+    --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: #1C1C1E;
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* ── Phone shell ── */
+  #app {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    margin: 0 auto;
+    background: var(--bg);
+    overflow: hidden;
+    border-radius: 0;
+  }
+
+  @media (min-height: 900px) {
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    #app { border-radius: 44px; box-shadow: 0 40px 80px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.08); }
+  }
+
+  /* ── Screen system ── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(30px);
+    transition: opacity 0.28s var(--ease), transform 0.28s var(--ease);
+    will-change: transform, opacity;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+  .screen.exit {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+
+  /* ── Scrollable content ── */
+  .scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* ── Nav bar ── */
+  .navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--nav-h);
+    padding: 0 20px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 0.5px solid var(--separator);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .navbar-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+  .navbar-btn {
+    width: 36px; height: 36px;
+    border: none; background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    color: var(--primary);
+    font-size: 22px;
+    transition: background 0.15s;
+  }
+  .navbar-btn:active { background: var(--separator); }
+  .back-btn { color: var(--primary); font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+
+  /* ── Tab bar ── */
+  .tabbar {
+    display: flex;
+    height: var(--tab-h);
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 0.5px solid var(--separator);
+    padding-bottom: 20px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding-top: 8px;
+    transition: opacity 0.15s;
+  }
+  .tab-item:active { opacity: 0.6; }
+  .tab-icon { font-size: 22px; transition: transform 0.2s var(--ease); }
+  .tab-label { font-size: 10px; font-weight: 500; color: var(--text3); letter-spacing: 0.1px; }
+  .tab-item.active .tab-icon { transform: scale(1.1); }
+  .tab-item.active .tab-label { color: var(--primary); }
+
+  /* ── Typography ── */
+  .large-title { font-size: 34px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; line-height: 1.1; }
+  .title1 { font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .title2 { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+  .title3 { font-size: 20px; font-weight: 600; color: var(--text); }
+  .headline { font-size: 17px; font-weight: 600; color: var(--text); }
+  .body { font-size: 17px; color: var(--text); line-height: 1.5; }
+  .callout { font-size: 16px; color: var(--text); }
+  .subhead { font-size: 15px; font-weight: 500; color: var(--text); }
+  .footnote { font-size: 13px; color: var(--text2); }
+  .caption { font-size: 12px; color: var(--text3); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 54px;
+    border: none; border-radius: var(--radius-pill);
+    font-family: var(--font);
+    font-size: 17px; font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s var(--ease), opacity 0.15s;
+    letter-spacing: -0.1px;
+  }
+  .btn:active { transform: scale(0.97); opacity: 0.85; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-secondary { background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary); }
+  .btn-ghost { background: var(--primary-light); color: var(--primary); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-sm {
+    height: 36px; font-size: 14px; font-weight: 600; border-radius: var(--radius-pill);
+    padding: 0 18px; width: auto;
+  }
+
+  /* ── Inputs ── */
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-label { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .input {
+    height: 50px; padding: 0 16px;
+    background: var(--surface); border: 1.5px solid var(--separator);
+    border-radius: var(--radius-sm); font-family: var(--font); font-size: 16px; color: var(--text);
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+  .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,199,177,0.15); }
+  .input::placeholder { color: var(--text3); }
+  .input-row { position: relative; }
+  .input-row .input { padding-right: 48px; }
+  .input-row .input-icon {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--text3); cursor: pointer; font-size: 18px;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-inner { padding: 16px; }
+
+  /* ── Search bar ── */
+  .search-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border-radius: var(--radius-sm);
+    padding: 0 14px; height: 44px;
+    box-shadow: var(--shadow);
+  }
+  .search-bar input {
+    flex: 1; border: none; outline: none; background: none;
+    font-family: var(--font); font-size: 16px; color: var(--text);
+  }
+  .search-bar input::placeholder { color: var(--text3); }
+  .search-icon { color: var(--text3); font-size: 16px; }
+
+  /* ── Segment control ── */
+  .segment {
+    display: flex; background: rgba(118,118,128,0.12); border-radius: 10px; padding: 2px;
+  }
+  .seg-btn {
+    flex: 1; height: 32px; border: none; border-radius: 8px; background: none;
+    font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--text2);
+    cursor: pointer; transition: all 0.2s var(--ease);
+  }
+  .seg-btn.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+  /* ── Filter pills ── */
+  .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0; height: 32px; padding: 0 16px;
+    border: 1.5px solid var(--separator); border-radius: var(--radius-pill);
+    background: var(--surface); font-family: var(--font); font-size: 14px; font-weight: 500;
+    color: var(--text2); cursor: pointer; transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* ── Service grid ── */
+  .service-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .service-item {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    cursor: pointer; transition: transform 0.2s var(--ease);
+  }
+  .service-item:active { transform: scale(0.92); }
+  .service-icon-wrap {
+    width: 58px; height: 58px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    box-shadow: var(--shadow);
+  }
+  .service-label { font-size: 11px; font-weight: 500; color: var(--text2); text-align: center; line-height: 1.3; }
+
+  /* ── Doctor card ── */
+  .doctor-card {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .doc-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+    background: var(--primary-light);
+  }
+  .doc-info { flex: 1; min-width: 0; }
+  .doc-name { font-size: 16px; font-weight: 600; color: var(--text); }
+  .doc-spec { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .doc-next { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .online { background: var(--green); }
+  .offline { background: var(--text3); }
+
+  /* ── List row (settings style) ── */
+  .list-section { background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .list-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; cursor: pointer;
+    transition: background 0.15s; border-bottom: 0.5px solid var(--separator);
+  }
+  .list-row:last-child { border-bottom: none; }
+  .list-row:active { background: var(--bg); }
+  .list-row-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+  }
+  .list-row-content { flex: 1; }
+  .list-row-title { font-size: 16px; color: var(--text); }
+  .list-row-sub { font-size: 13px; color: var(--text2); margin-top: 1px; }
+  .chevron { color: var(--text3); font-size: 14px; }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 20px; padding: 0 6px;
+    background: var(--red); border-radius: 10px;
+    font-size: 11px; font-weight: 700; color: #fff;
+  }
+
+  /* ── Chat bubble ── */
+  .bubble { max-width: 75%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; }
+  .bubble-in { background: var(--surface); color: var(--text); border-bottom-left-radius: 4px; box-shadow: var(--shadow); }
+  .bubble-out { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble-time { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  /* ── Health card (home banner) ── */
+  .health-banner {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border-radius: var(--radius);
+    padding: 20px;
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(0,199,177,0.3);
+  }
+
+  /* ── Product card ── */
+  .product-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .product-img {
+    height: 130px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 50px;
+    background: var(--bg);
+  }
+  .product-info { padding: 12px; }
+
+  /* ── Spinner / loading ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 24px; height: 24px; border: 3px solid var(--separator);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp 0.4s var(--ease) both; }
+  .delay-1 { animation-delay: 0.05s; }
+  .delay-2 { animation-delay: 0.1s; }
+  .delay-3 { animation-delay: 0.15s; }
+  .delay-4 { animation-delay: 0.2s; }
+  .delay-5 { animation-delay: 0.25s; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.6; }
+  }
+
+  /* ── Utility ── */
+  .p16 { padding: 16px; }
+  .p20 { padding: 20px; }
+  .ph16 { padding-left: 16px; padding-right: 16px; }
+  .ph20 { padding-left: 20px; padding-right: 20px; }
+  .pv16 { padding-top: 16px; padding-bottom: 16px; }
+  .gap8 { gap: 8px; }
+  .gap12 { gap: 12px; }
+  .gap16 { gap: 16px; }
+  .gap20 { gap: 20px; }
+  .flex { display: flex; }
+  .flex-col { display: flex; flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .w-full { width: 100%; }
+  .text-center { text-align: center; }
+  .mt4 { margin-top: 4px; }
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .mt16 { margin-top: 16px; }
+  .mt20 { margin-top: 20px; }
+  .mt24 { margin-top: 24px; }
+  .mb8 { margin-bottom: 8px; }
+  .mb12 { margin-bottom: 12px; }
+  .mb16 { margin-bottom: 16px; }
+  .section-label { font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .divider { height: 0.5px; background: var(--separator); margin: 8px 0; }
+
+  /* ════════════════════════════════════════
+     SCREEN-SPECIFIC STYLES
+  ════════════════════════════════════════ */
+
+  /* Welcome */
+  #screen-welcome {
+    background: #fff;
+    align-items: center;
+    justify-content: space-between;
+    padding: 60px 32px 48px;
+  }
+  .welcome-logo { text-align: center; }
+  .logo-mark {
+    width: 88px; height: 88px; border-radius: 24px;
+    background: linear-gradient(135deg, var(--primary) 0%, #00E5CC 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px; margin: 0 auto 20px;
+    box-shadow: 0 8px 32px rgba(0,199,177,0.35);
+  }
+  .welcome-title { font-size: 34px; font-weight: 800; color: var(--text); letter-spacing: -0.8px; }
+  .welcome-sub { font-size: 17px; color: var(--text2); margin-top: 8px; line-height: 1.5; }
+  .welcome-actions { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .welcome-version { font-size: 12px; color: var(--text3); }
+
+  /* Login / Register */
+  .auth-screen { background: #fff; }
+  .auth-scroll { padding: 24px 24px 40px; }
+  .auth-logo { text-align: center; margin-bottom: 32px; }
+  .auth-logo-mark {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--primary) 0%, #00E5CC 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; margin: 0 auto;
+    box-shadow: 0 4px 16px rgba(0,199,177,0.3);
+  }
+  .form-stack { display: flex; flex-direction: column; gap: 16px; }
+
+  .face-id-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; border: none; background: none; cursor: pointer;
+    font-family: var(--font); font-size: 15px; color: var(--primary); font-weight: 500;
+  }
+  .checkbox-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .checkbox-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+  .checkbox-row span { font-size: 14px; color: var(--text2); }
+  .checkbox-row a { color: var(--primary); text-decoration: none; }
+  .link-row { text-align: center; font-size: 14px; color: var(--text2); margin-top: 8px; }
+  .link-row a { color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer; }
+
+  /* Home */
+  .home-header {
+    padding: 20px 20px 0;
+    background: var(--surface);
+  }
+  .home-greeting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .home-greeting h2 { font-size: 26px; font-weight: 700; color: var(--text); }
+  .home-greeting p { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .avatar-btn {
+    width: 42px; height: 42px; border-radius: 50%; background: var(--primary-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; cursor: pointer; border: none;
+    transition: transform 0.2s; box-shadow: var(--shadow);
+  }
+  .avatar-btn:active { transform: scale(0.92); }
+  .home-search { padding: 0 20px 16px; background: var(--surface); }
+
+  /* Article card */
+  .article-card {
+    display: flex; gap: 14px; background: var(--surface);
+    border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+    cursor: pointer; transition: transform 0.2s; flex-shrink: 0; width: 260px;
+  }
+  .article-card:active { transform: scale(0.97); }
+  .article-thumb {
+    width: 72px; height: 72px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; flex-shrink: 0; background: var(--bg);
+  }
+  .article-title { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; }
+  .article-meta { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+  /* Horizontal scroll row */
+  .hscroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+  .hscroll::-webkit-scrollbar { display: none; }
+
+  /* Chat */
+  .chat-input-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px 24px; background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(20px); border-top: 0.5px solid var(--separator);
+    flex-shrink: 0;
+  }
+  .chat-input {
+    flex: 1; height: 40px; padding: 0 14px;
+    background: var(--bg); border: none; border-radius: 20px;
+    font-family: var(--font); font-size: 15px; color: var(--text); outline: none;
+  }
+  .send-btn {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--primary);
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 16px; flex-shrink: 0;
+    transition: transform 0.15s; box-shadow: 0 2px 8px rgba(0,199,177,0.4);
+  }
+  .send-btn:active { transform: scale(0.9); }
+
+  /* Empty state */
+  .empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 32px; text-align: center; }
+  .empty-icon { font-size: 56px; margin-bottom: 4px; }
+  .empty-title { font-size: 18px; font-weight: 600; color: var(--text); }
+  .empty-sub { font-size: 15px; color: var(--text2); line-height: 1.5; }
+
+  /* Health plan card */
+  .plan-card {
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .plan-header {
+    padding: 20px; display: flex; gap: 14px; align-items: flex-start;
+    border-bottom: 0.5px solid var(--separator);
+  }
+  .plan-icon { font-size: 40px; }
+  .plan-tag {
+    display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill);
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .plan-name { font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .plan-footer { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .plan-price-orig { font-size: 13px; font-weight: 400; color: var(--text3); text-decoration: line-through; }
+  .plan-price { font-size: 22px; font-weight: 700; color: var(--text); }
+  .plan-price-save { font-size: 12px; font-weight: 600; color: var(--green); }
+  .plan-feature { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); }
+
+  /* Location card */
+  .location-card {
+    background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+  }
+  .loc-name { font-size: 16px; font-weight: 600; color: var(--text); }
+  .loc-addr { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .loc-hours { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════ WELCOME ══════════════ -->
+  <div class="screen" id="screen-welcome">
+    <div class="welcome-logo fade-up">
+      <div class="logo-mark">🌿</div>
+      <div class="welcome-title">Salus</div>
+      <div class="welcome-sub">Your Health Companion</div>
+    </div>
+    <div class="welcome-actions fade-up delay-2">
+      <button class="btn btn-primary" onclick="go('login')">Log In</button>
+      <button class="btn btn-secondary" onclick="go('home')">Continue as Guest</button>
+    </div>
+    <div class="welcome-version fade-up delay-3">App Version 1.0.0</div>
+  </div>
+
+  <!-- ══════════════ LOGIN ══════════════ -->
+  <div class="screen auth-screen" id="screen-login">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('welcome')">‹ Back</button>
+      <span class="navbar-title">Log In</span>
+      <div style="width:36px"></div>
+    </div>
+    <div class="scroll auth-scroll">
+      <div class="auth-logo fade-up">
+        <div class="auth-logo-mark">🌿</div>
+        <div style="font-size:22px;font-weight:700;color:var(--text);margin-top:12px;">Welcome back</div>
+        <div class="footnote mt4">Sign in to your Salus account</div>
+      </div>
+      <div class="form-stack fade-up delay-1">
+        <div class="input-group">
+          <label class="input-label">Email</label>
+          <input class="input" type="email" placeholder="your@email.com">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <div class="input-row">
+            <input class="input" type="password" placeholder="••••••••" id="pw-input">
+            <span class="input-icon" onclick="togglePw()">👁</span>
+          </div>
+          <div style="text-align:right"><a href="#" style="font-size:13px;color:var(--primary);text-decoration:none;font-weight:500">Forgot Password?</a></div>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="keep-logged">
+          <label for="keep-logged" style="font-size:14px;color:var(--text2)">Keep me logged in</label>
+        </div>
+        <button class="btn btn-primary mt8" onclick="go('home')">Log In</button>
+        <button class="face-id-btn" onclick="go('home')">
+          <span style="font-size:22px">⊙</span> Log in with Face ID
+        </button>
+      </div>
+      <div class="link-row mt8 fade-up delay-2">
+        Don't have an account? <a onclick="go('register')">Create Account</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ REGISTER ══════════════ -->
+  <div class="screen auth-screen" id="screen-register">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('login')">‹ Back</button>
+      <span class="navbar-title">Create Account</span>
+      <div style="width:36px"></div>
+    </div>
+    <div class="scroll auth-scroll">
+      <div class="auth-logo fade-up">
+        <div class="auth-logo-mark">🌿</div>
+        <div style="font-size:22px;font-weight:700;color:var(--text);margin-top:12px;">Join Salus</div>
+        <div class="footnote mt4">Create your free account today</div>
+      </div>
+      <div class="form-stack fade-up delay-1">
+        <div class="input-group">
+          <label class="input-label">Full Name</label>
+          <input class="input" type="text" placeholder="John Doe">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Email Address</label>
+          <input class="input" type="email" placeholder="your@email.com">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Phone Number</label>
+          <input class="input" type="tel" placeholder="+62 812 3456 7890">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <div class="input-row">
+            <input class="input" type="password" placeholder="Min. 8 characters">
+            <span class="input-icon">👁</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Confirm Password</label>
+          <div class="input-row">
+            <input class="input" type="password" placeholder="Re-enter password">
+            <span class="input-icon">👁</span>
+          </div>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="tos">
+          <label for="tos" style="font-size:14px;color:var(--text2)">
+            I agree to Salus' <a href="#" style="color:var(--primary);text-decoration:none">Terms of Service</a> and <a href="#" style="color:var(--primary);text-decoration:none">Privacy Policy</a>
+          </label>
+        </div>
+        <button class="btn btn-primary mt8" onclick="go('home')">Create Account</button>
+      </div>
+      <div class="link-row mt8 fade-up delay-2">
+        Already have an account? <a onclick="go('login')">Log In</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ HOME ══════════════ -->
+  <div class="screen" id="screen-home">
+    <div class="home-header">
+      <div class="home-greeting-row">
+        <div class="home-greeting">
+          <h2>Hi, User! 👋</h2>
+          <p>How are you feeling today?</p>
+        </div>
+        <button class="avatar-btn" onclick="go('profile')">😊</button>
+      </div>
+    </div>
+    <div class="home-search">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input placeholder="Search doctors, tests, vaccines…">
+      </div>
+    </div>
+    <div class="scroll" style="background:var(--bg)">
+      <div style="padding:16px 20px 0">
+        <!-- Services -->
+        <div class="service-grid fade-up">
+          <div class="service-item" onclick="go('chat-doctor')">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">💬</div>
+            <span class="service-label">Chat Doctor</span>
+          </div>
+          <div class="service-item" onclick="go('lab-test')">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">🧪</div>
+            <span class="service-label">Lab Test</span>
+          </div>
+          <div class="service-item" onclick="go('vaccination')">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">💉</div>
+            <span class="service-label">Vaccination</span>
+          </div>
+          <div class="service-item" onclick="go('consultation')">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">🩺</div>
+            <span class="service-label">Consultation</span>
+          </div>
+          <div class="service-item" onclick="go('lab-results')">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">📊</div>
+            <span class="service-label">Lab Results</span>
+          </div>
+          <div class="service-item" onclick="go('clinic-locations')">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">📍</div>
+            <span class="service-label">Salus Location</span>
+          </div>
+          <div class="service-item">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">❤️</div>
+            <span class="service-label">Health Score</span>
+          </div>
+          <div class="service-item">
+            <div class="service-icon-wrap" style="background:var(--primary-light)">🔬</div>
+            <span class="service-label">Health Screening</span>
+          </div>
+        </div>
+
+        <!-- Health banner -->
+        <div class="health-banner mt20 fade-up delay-1">
+          <div style="font-size:13px;opacity:0.85;margin-bottom:4px;font-weight:500">✨ Let's get to know the Real You</div>
+          <div style="font-size:18px;font-weight:700;margin-bottom:12px">Complete your Health Profile</div>
+          <button class="btn" style="height:40px;font-size:14px;background:rgba(255,255,255,0.25);color:#fff;border:1.5px solid rgba(255,255,255,0.4);border-radius:var(--radius-pill);backdrop-filter:blur(10px)" onclick="go('profile')">
+            Get Started →
+          </button>
+        </div>
+
+        <!-- Readings -->
+        <div class="mt20 fade-up delay-2">
+          <div class="flex justify-between items-center mb12">
+            <span class="title3">Readings for You</span>
+            <span style="font-size:14px;color:var(--primary);font-weight:500;cursor:pointer">See all</span>
+          </div>
+          <div class="hscroll">
+            <div class="article-card">
+              <div class="article-thumb">🥗</div>
+              <div>
+                <div class="article-title">13 Healthy Rice Alternatives for Weight Loss</div>
+                <div class="article-meta">5 min read · Nutrition</div>
+              </div>
+            </div>
+            <div class="article-card">
+              <div class="article-thumb">🏃</div>
+              <div>
+                <div class="article-title">Morning Routines That Boost Your Energy</div>
+                <div class="article-meta">4 min read · Lifestyle</div>
+              </div>
+            </div>
+            <div class="article-card">
+              <div class="article-thumb">🧠</div>
+              <div>
+                <div class="article-title">How Sleep Affects Mental Health</div>
+                <div class="article-meta">6 min read · Wellness</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Promo -->
+        <div class="mt20 mb16 fade-up delay-3">
+          <div class="flex justify-between items-center mb12">
+            <span class="title3">A Step Closer to the Best You</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="card" style="cursor:pointer" onclick="go('health-shop')">
+              <div style="height:90px;background:linear-gradient(135deg,#2D6A4F,#52B788);display:flex;align-items:center;justify-content:center;font-size:36px">🌿</div>
+              <div class="card-inner" style="display:flex;flex-direction:column;min-height:90px;padding-bottom:16px">
+                <div style="font-size:13px;font-weight:700;color:var(--text);line-height:1.3;flex:1">Health Products, Delivered to Your Doorstep</div>
+                <button class="btn btn-ghost" style="height:32px;font-size:12px;border-radius:var(--radius-pill);margin-top:12px" onclick="go('health-shop')">Shop Now</button>
+              </div>
+            </div>
+            <div class="card" style="cursor:pointer" onclick="go('health-plan')">
+              <div style="height:90px;background:linear-gradient(135deg,#1B4F72,#2E86C1);display:flex;align-items:center;justify-content:center;font-size:36px">📋</div>
+              <div class="card-inner" style="display:flex;flex-direction:column;min-height:90px;padding-bottom:16px">
+                <div style="font-size:13px;font-weight:700;color:var(--text);line-height:1.3;flex:1">Improve Lifestyle with Guided Health Plan</div>
+                <button class="btn btn-ghost" style="height:32px;font-size:12px;border-radius:var(--radius-pill);margin-top:12px" onclick="go('health-plan')">Explore</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar" id="tabbar-home">
+      <button class="tab-item active" onclick="go('home')"><span class="tab-icon">🏠</span><span class="tab-label">Home</span></button>
+      <button class="tab-item" onclick="go('health-plan')"><span class="tab-icon">📋</span><span class="tab-label">Health Plan</span></button>
+      <button class="tab-item" onclick="go('lab-results')"><span class="tab-icon">🧪</span><span class="tab-label">Lab Results</span></button>
+      <button class="tab-item" onclick="go('health-shop')"><span class="tab-icon">🛍</span><span class="tab-label">Health Shop</span></button>
+      <button class="tab-item" onclick="go('my-order')"><span class="tab-icon">📦</span><span class="tab-label">My Order</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════ CHAT DOCTOR ══════════════ -->
+  <div class="screen" id="screen-chat-doctor">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Back</button>
+      <span class="navbar-title">Chat Doctor</span>
+      <button class="navbar-btn">⚙️</button>
+    </div>
+    <div class="scroll" style="padding:16px 16px 24px">
+      <div class="search-bar mb12 fade-up">
+        <span class="search-icon">🔍</span>
+        <input placeholder="Search doctor by name or specialty">
+      </div>
+      <div class="pills mb16 fade-up delay-1">
+        <button class="pill active">All</button>
+        <button class="pill" onclick="filterPill(this)">Online</button>
+        <button class="pill" onclick="filterPill(this)">Offline</button>
+        <button class="pill" onclick="filterPill(this)">Favorites</button>
+      </div>
+      <div class="flex-col gap12">
+        <div class="doctor-card fade-up delay-1" onclick="go('chat-window')">
+          <div class="doc-avatar">👩‍⚕️</div>
+          <div class="doc-info">
+            <div class="doc-name">Dr. Sarah Johnson</div>
+            <div class="doc-spec">General Practitioner</div>
+            <div class="doc-next"><span class="status-dot online"></span>Online now</div>
+          </div>
+          <button class="btn btn-ghost btn-sm">Chat</button>
+        </div>
+        <div class="doctor-card fade-up delay-2" onclick="go('chat-window')">
+          <div class="doc-avatar">👨‍⚕️</div>
+          <div class="doc-info">
+            <div class="doc-name">Dr. Michael Chen</div>
+            <div class="doc-spec">Cardiologist</div>
+            <div class="doc-next"><span class="status-dot online"></span>Online now</div>
+          </div>
+          <button class="btn btn-ghost btn-sm">Chat</button>
+        </div>
+        <div class="doctor-card fade-up delay-3" onclick="go('chat-window')">
+          <div class="doc-avatar">👩‍⚕️</div>
+          <div class="doc-info">
+            <div class="doc-name">Dr. Amelia Rodriguez</div>
+            <div class="doc-spec">Nutritionist</div>
+            <div class="doc-next"><span class="status-dot online"></span>Online now</div>
+          </div>
+          <button class="btn btn-ghost btn-sm">Chat</button>
+        </div>
+        <div class="doctor-card fade-up delay-4">
+          <div class="doc-avatar">👨‍⚕️</div>
+          <div class="doc-info">
+            <div class="doc-name">Dr. James Wilson</div>
+            <div class="doc-spec">Dermatologist</div>
+            <div class="doc-next"><span class="status-dot offline"></span>Offline</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" style="border-color:var(--separator);color:var(--text3)">Chat</button>
+        </div>
+        <div class="doctor-card fade-up delay-5">
+          <div class="doc-avatar">👩‍⚕️</div>
+          <div class="doc-info">
+            <div class="doc-name">Dr. Emily Chang</div>
+            <div class="doc-spec">Neurologist</div>
+            <div class="doc-next"><span class="status-dot offline"></span>Offline · Back at 2 PM</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" style="border-color:var(--separator);color:var(--text3)">Chat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ CHAT WINDOW ══════════════ -->
+  <div class="screen" id="screen-chat-window" style="background:#fff">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('chat-doctor')">‹ Back</button>
+      <div style="display:flex;align-items:center;gap:10px;cursor:pointer">
+        <div style="width:34px;height:34px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:18px">👩‍⚕️</div>
+        <div>
+          <div style="font-size:15px;font-weight:600;color:var(--text)">Dr. Sarah Johnson</div>
+          <div style="font-size:12px;color:var(--green)">● Online</div>
+        </div>
+      </div>
+      <button class="navbar-btn">⋮</button>
+    </div>
+    <div class="scroll" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px">
+        <div class="bubble bubble-in">Hello! How can I help you today? 😊</div>
+        <div class="bubble-time">10:20 AM</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="bubble bubble-out">Hi Dr. Johnson, I've been experiencing headaches for the past few days. They usually occur in the afternoon and last for a couple of hours.</div>
+        <div class="bubble-time">10:22 AM</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px">
+        <div class="bubble bubble-in">I'm sorry to hear that. Could you tell me more — is it on one side of your head or both? And how would you rate the pain on a scale of 1–10?</div>
+        <div class="bubble-time">10:23 AM</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="bubble bubble-out">It's usually on both sides, about a 6 out of 10. It feels like pressure rather than sharp pain.</div>
+        <div class="bubble-time">10:25 AM</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px">
+        <div class="bubble bubble-in">Thank you. Have you noticed any triggers? For example, stress, lack of sleep, certain foods, or changes in your routine?</div>
+        <div class="bubble-time">10:26 AM</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="bubble bubble-out">I've been working longer hours lately and staring at my computer screen more than usual. I also haven't been drinking as much water as I normally do.</div>
+        <div class="bubble-time">10:28 AM</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px">
+        <div class="bubble bubble-in">That sounds like tension headaches combined with possible dehydration. I recommend taking regular breaks every 30 mins, increasing your water intake, and gentle neck stretches. If it persists, we can schedule a full consultation. 💊</div>
+        <div class="bubble-time">10:30 AM</div>
+      </div>
+    </div>
+    <div class="chat-input-bar">
+      <input class="chat-input" placeholder="Type a message…" id="chat-msg">
+      <button class="send-btn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ LAB TEST ══════════════ -->
+  <div class="screen" id="screen-lab-test">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Back</button>
+      <span class="navbar-title">Lab Test</span>
+      <button class="navbar-btn">🛒</button>
+    </div>
+    <div class="scroll" style="padding:16px 16px 24px">
+      <div class="search-bar mb16 fade-up">
+        <span class="search-icon">🔍</span>
+        <input placeholder="Search lab tests…">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px" class="fade-up delay-1">
+        <div class="card" style="padding:16px 16px 16px;cursor:pointer;display:flex;flex-direction:column">
+          <div style="font-size:22px;margin-bottom:8px">📋</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px">Have a lab referral?</div>
+          <div style="font-size:12px;color:var(--text2);flex:1;margin-bottom:12px">We accept tests from any doctor</div>
+          <button class="btn btn-ghost" style="height:34px;font-size:13px;border-radius:var(--radius-pill)">View Code</button>
+        </div>
+        <div class="card" style="padding:16px 16px 16px;cursor:pointer;display:flex;flex-direction:column">
+          <div style="font-size:22px;margin-bottom:8px">❓</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px">Not sure which test?</div>
+          <div style="font-size:12px;color:var(--text2);flex:1;margin-bottom:12px">Chat with a doctor for free</div>
+          <button class="btn btn-ghost" style="height:34px;font-size:13px;border-radius:var(--radius-pill)" onclick="go('chat-doctor')">Chat Doctor</button>
+        </div>
+      </div>
+
+      <div class="card mb20 fade-up delay-2" style="padding:20px;text-align:center;background:linear-gradient(135deg,#F0FAF9,#E8F8F6)">
+        <div style="font-size:36px;margin-bottom:10px">🔬</div>
+        <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px">Not sure where to start?</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Take a free Health Score assessment to get personalized test recommendations</div>
+        <button class="btn btn-primary" style="height:40px;font-size:14px;border-radius:var(--radius-pill)">Take Free Assessment</button>
+      </div>
+
+      <div class="section-label fade-up delay-2">Popular Lab Tests</div>
+      <div class="flex-col gap12 fade-up delay-3">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px">
+            <div>
+              <div class="headline">Complete Blood Count</div>
+              <div class="footnote mt4">Checks overall health and screens for disorders</div>
+              <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:8px">Rp 150.000</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Add</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px">
+            <div>
+              <div class="headline">Comprehensive Metabolic Panel</div>
+              <div class="footnote mt4">Evaluates organ function and checks for conditions</div>
+              <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:8px">Rp 225.000</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Add</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px">
+            <div>
+              <div class="headline">Lipid Panel</div>
+              <div class="footnote mt4">Measures cholesterol and triglycerides</div>
+              <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:8px">Rp 175.000</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Add</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px">
+            <div>
+              <div class="headline">Thyroid Function Test</div>
+              <div class="footnote mt4">Evaluates thyroid hormone levels</div>
+              <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:8px">Rp 195.000</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ VACCINATION ══════════════ -->
+  <div class="screen" id="screen-vaccination">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Back</button>
+      <span class="navbar-title">Vaccination</span>
+      <button class="navbar-btn">🛒</button>
+    </div>
+    <div class="scroll" style="padding:16px 16px 24px">
+      <div class="search-bar mb16 fade-up">
+        <span class="search-icon">🔍</span>
+        <input placeholder="Search vaccines…">
+      </div>
+      <div class="section-label fade-up">Available Vaccines</div>
+      <div class="flex-col gap12 mb20 fade-up delay-1">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px">
+            <div>
+              <div class="headline">Influenza (Flu) Vaccine</div>
+              <div class="footnote mt4">Annual protection against seasonal flu</div>
+              <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:8px">Rp 350.000</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Book</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px">
+            <div>
+              <div class="headline">Tetanus-Diphtheria (Td) Booster</div>
+              <div class="footnote mt4">Recommended every 10 years</div>
+              <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:8px">Rp 425.000</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Book</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px">
+            <div>
+              <div class="headline">Hepatitis B Vaccine</div>
+              <div class="footnote mt4">Three-dose series for adults</div>
+              <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:8px">Rp 500.000</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Book</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card fade-up delay-2" style="padding:20px">
+        <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:16px">💡 Easy Vaccination in 3 Steps</div>
+        <div class="flex-col gap12">
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">1</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--text)">Book your vaccination</div>
+              <div style="font-size:13px;color:var(--text2);margin-top:2px">Choose vaccine type and schedule appointment</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">2</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--text)">Visit clinic or request home service</div>
+              <div style="font-size:13px;color:var(--text2);margin-top:2px">Get vaccinated by certified healthcare professionals</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">3</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--text)">Receive digital vaccination certificate</div>
+              <div style="font-size:13px;color:var(--text2);margin-top:2px">Access your vaccination records anytime</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ CONSULTATION ══════════════ -->
+  <div class="screen" id="screen-consultation">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Back</button>
+      <span class="navbar-title">Consultation</span>
+      <button class="navbar-btn">🔍</button>
+    </div>
+    <div class="scroll" style="padding:16px 16px 24px">
+      <div class="segment mb16 fade-up">
+        <button class="seg-btn active" onclick="segSwitch(this,'cat','loc')">By Category</button>
+        <button class="seg-btn" onclick="segSwitch(this,'loc','cat')">By Location</button>
+      </div>
+      <div id="consult-cat" class="fade-up delay-1">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px">
+          <div class="service-item"><div class="service-icon-wrap" style="background:#FFE8E8;width:52px;height:52px;border-radius:14px;font-size:22px">❤️</div><span class="service-label">Cardiology</span></div>
+          <div class="service-item"><div class="service-icon-wrap" style="background:#E8F0FF;width:52px;height:52px;border-radius:14px;font-size:22px">🧠</div><span class="service-label">Neurology</span></div>
+          <div class="service-item"><div class="service-icon-wrap" style="background:#E8FFE8;width:52px;height:52px;border-radius:14px;font-size:22px">🦴</div><span class="service-label">Orthopedics</span></div>
+          <div class="service-item"><div class="service-icon-wrap" style="background:#FFFBE8;width:52px;height:52px;border-radius:14px;font-size:22px">👁</div><span class="service-label">Ophthalmology</span></div>
+          <div class="service-item"><div class="service-icon-wrap" style="background:#F5E8FF;width:52px;height:52px;border-radius:14px;font-size:22px">👂</div><span class="service-label">ENT</span></div>
+          <div class="service-item"><div class="service-icon-wrap" style="background:#FFE8F0;width:52px;height:52px;border-radius:14px;font-size:22px">🦷</div><span class="service-label">Dental</span></div>
+          <div class="service-item"><div class="service-icon-wrap" style="background:#E8F8FF;width:52px;height:52px;border-radius:14px;font-size:22px">🩺</div><span class="service-label">GP/GP</span></div>
+          <div class="service-item"><div class="service-icon-wrap" style="background:#F0F0F0;width:52px;height:52px;border-radius:14px;font-size:20px">＋</div><span class="service-label">More</span></div>
+        </div>
+        <div class="section-label">Available Specialists</div>
+        <div class="flex-col gap12">
+          <div class="doctor-card">
+            <div class="doc-avatar">👨‍⚕️</div>
+            <div class="doc-info">
+              <div class="doc-name">Dr. Robert Williams</div>
+              <div class="doc-spec">Cardiologist · Central City Hospital</div>
+              <div class="doc-next">Next available: Today, 3:00 PM</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Book</button>
+          </div>
+          <div class="doctor-card">
+            <div class="doc-avatar">👩‍⚕️</div>
+            <div class="doc-info">
+              <div class="doc-name">Dr. Emily Chang</div>
+              <div class="doc-spec">Neurologist · Central City Hospital</div>
+              <div class="doc-next">Next available: Tomorrow, 10:30 AM</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Book</button>
+          </div>
+          <div class="doctor-card">
+            <div class="doc-avatar">👨‍⚕️</div>
+            <div class="doc-info">
+              <div class="doc-name">Dr. David Martinez</div>
+              <div class="doc-spec">Orthopedic Surgeon · Greenview Health Center</div>
+              <div class="doc-next">Next available: Friday, 2:15 PM</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Book</button>
+          </div>
+        </div>
+      </div>
+      <div id="consult-loc" style="display:none" class="fade-up">
+        <div class="flex-col gap12">
+          <div class="location-card">
+            <div class="loc-name">Central City Hospital</div>
+            <div class="loc-addr">123 Main Street, Central City</div>
+            <div class="loc-hours"><span style="color:var(--green)">●</span> Open · 08.00 – 20.00</div>
+            <button class="btn btn-ghost mt12" style="height:36px;font-size:13px;border-radius:var(--radius-pill)">View Doctors →</button>
+          </div>
+          <div class="location-card">
+            <div class="loc-name">Riverside Medical Center</div>
+            <div class="loc-addr">456 River Road, Riverside</div>
+            <div class="loc-hours"><span style="color:var(--green)">●</span> Open · 07.00 – 22.00</div>
+            <button class="btn btn-ghost mt12" style="height:36px;font-size:13px;border-radius:var(--radius-pill)">View Doctors →</button>
+          </div>
+          <div class="location-card">
+            <div class="loc-name">Greenview Health Center</div>
+            <div class="loc-addr">789 Park Avenue, Greenview</div>
+            <div class="loc-hours"><span style="color:var(--green)">●</span> Open · 09.00 – 18.00</div>
+            <button class="btn btn-ghost mt12" style="height:36px;font-size:13px;border-radius:var(--radius-pill)">View Doctors →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ LAB RESULTS ══════════════ -->
+  <div class="screen" id="screen-lab-results">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Home</button>
+      <span class="navbar-title">Lab Results</span>
+      <button class="navbar-btn">⚙️</button>
+    </div>
+    <div style="padding:16px 16px 0;background:var(--surface);flex-shrink:0">
+      <div class="search-bar mb12">
+        <span class="search-icon">🔍</span>
+        <input placeholder="Search lab results…">
+      </div>
+      <div class="pills mb0" style="padding-bottom:0;border-bottom:0.5px solid var(--separator)">
+        <button class="pill active" style="border:none;border-radius:0;height:auto;padding:10px 16px 12px;background:none;border-bottom:2px solid var(--primary);color:var(--primary)">All</button>
+        <button class="pill" style="border:none;border-radius:0;height:auto;padding:10px 16px 12px;background:none;color:var(--text2)">Recent</button>
+        <button class="pill" style="border:none;border-radius:0;height:auto;padding:10px 16px 12px;background:none;color:var(--text2)">Archived</button>
+      </div>
+    </div>
+    <div class="scroll" style="background:var(--bg)">
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div class="empty-title">No Lab Results Yet</div>
+        <div class="empty-sub">Your lab results will appear here once they are processed. Book a lab test to get started!</div>
+        <button class="btn btn-primary" style="height:44px;width:auto;padding:0 28px;font-size:15px;border-radius:var(--radius-pill)" onclick="go('lab-test')">Book Lab Test</button>
+      </div>
+    </div>
+    <div class="tabbar">
+      <button class="tab-item" onclick="go('home')"><span class="tab-icon">🏠</span><span class="tab-label">Home</span></button>
+      <button class="tab-item" onclick="go('health-plan')"><span class="tab-icon">📋</span><span class="tab-label">Health Plan</span></button>
+      <button class="tab-item active"><span class="tab-icon">🧪</span><span class="tab-label" style="color:var(--primary)">Lab Results</span></button>
+      <button class="tab-item" onclick="go('health-shop')"><span class="tab-icon">🛍</span><span class="tab-label">Health Shop</span></button>
+      <button class="tab-item" onclick="go('my-order')"><span class="tab-icon">📦</span><span class="tab-label">My Order</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════ CLINIC LOCATIONS ══════════════ -->
+  <div class="screen" id="screen-clinic-locations">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Back</button>
+      <span class="navbar-title">Clinic Locations</span>
+      <button class="navbar-btn">🔍</button>
+    </div>
+    <div class="scroll" style="padding:16px 16px 24px">
+      <div class="search-bar mb12 fade-up">
+        <span class="search-icon">🔍</span>
+        <input placeholder="Search location or clinic name…">
+      </div>
+      <div class="segment mb16 fade-up delay-1">
+        <button class="seg-btn active">List View</button>
+        <button class="seg-btn">Map View</button>
+      </div>
+      <div class="flex-col gap12 fade-up delay-2">
+        <div class="location-card">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="loc-name">Central City Hospital</div>
+              <div class="loc-addr">123 Main Street, Central City</div>
+              <div class="loc-hours"><span style="color:var(--green)">●</span> Open · 08.00 – 20.00</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Directions</button>
+          </div>
+        </div>
+        <div class="location-card">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="loc-name">Riverside Medical Center</div>
+              <div class="loc-addr">456 River Road, Riverside</div>
+              <div class="loc-hours"><span style="color:var(--green)">●</span> Open · 07.00 – 22.00</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Directions</button>
+          </div>
+        </div>
+        <div class="location-card">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="loc-name">Greenview Health Center</div>
+              <div class="loc-addr">789 Park Avenue, Greenview</div>
+              <div class="loc-hours"><span style="color:var(--green)">●</span> Open · 09.00 – 18.00</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Directions</button>
+          </div>
+        </div>
+        <div class="location-card">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="loc-name">Eastside Clinic</div>
+              <div class="loc-addr">321 East Boulevard, Eastside</div>
+              <div class="loc-hours"><span style="color:var(--orange)">●</span> Open · 08.30 – 18.30</div>
+            </div>
+            <button class="btn btn-primary btn-sm">Directions</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ HEALTH PLAN ══════════════ -->
+  <div class="screen" id="screen-health-plan">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Home</button>
+      <span class="navbar-title">Health Plan</span>
+      <button class="navbar-btn">🏅</button>
+    </div>
+    <div class="scroll" style="padding:16px 16px 24px">
+      <div class="card mb16 fade-up" style="background:linear-gradient(135deg,var(--primary),var(--primary-dark));padding:16px;color:#fff;cursor:pointer">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:14px;font-weight:500;opacity:0.9">How does Health Plan elevate your well-being?</div>
+          <span style="font-size:20px">→</span>
+        </div>
+      </div>
+
+      <div class="section-label fade-up delay-1">🏆 Start &amp; Maintain Healthy Lifestyle</div>
+
+      <div class="flex-col gap16 fade-up delay-2">
+        <div class="plan-card">
+          <div class="plan-header">
+            <div style="font-size:48px">🥗</div>
+            <div>
+              <div class="plan-tag" style="background:#E8F8F6;color:var(--primary)">MEAL</div>
+              <div class="plan-name">Salus Nutrigenomics 2.0 + Meal Plan – 4 Weeks</div>
+              <div class="flex-col gap6 mt8">
+                <div class="plan-feature">✅ 4-week guided plan &amp; dedicated expert</div>
+                <div class="plan-feature">✅ Personalized Meal Plan based on your genetics</div>
+                <div class="plan-feature">✅ Includes 1 lab test</div>
+              </div>
+            </div>
+          </div>
+          <div class="plan-footer">
+            <div>
+              <div class="plan-price-orig">Rp 9.000.000</div>
+              <div class="plan-price">Rp 7.722.000</div>
+              <div class="plan-price-save">Save Rp 1.278.000</div>
+            </div>
+            <button class="btn btn-primary" style="height:44px;font-size:15px;border-radius:var(--radius-pill)">View Detail</button>
+          </div>
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-header">
+            <div style="font-size:48px">💪</div>
+            <div>
+              <div class="plan-tag" style="background:#E8F0FF;color:var(--blue)">FITNESS</div>
+              <div class="plan-name">Ideal Weight Program – 8 Weeks</div>
+              <div class="flex-col gap6 mt8">
+                <div class="plan-feature">✅ 8-week guided fitness program</div>
+                <div class="plan-feature">✅ Weekly consultation with fitness expert</div>
+                <div class="plan-feature">✅ Progress tracking and adjustments</div>
+              </div>
+            </div>
+          </div>
+          <div class="plan-footer">
+            <div>
+              <div class="plan-price-orig">Rp 8.000.000</div>
+              <div class="plan-price">Rp 5.500.000</div>
+              <div class="plan-price-save">Save Rp 2.500.000</div>
+            </div>
+            <button class="btn btn-primary" style="height:44px;font-size:15px;border-radius:var(--radius-pill)">View Detail</button>
+          </div>
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-header">
+            <div style="font-size:48px">🧘</div>
+            <div>
+              <div class="plan-tag" style="background:#F5E8FF;color:var(--purple)">WELLNESS</div>
+              <div class="plan-name">Mental Wellness Reset – 30 Days</div>
+              <div class="flex-col gap6 mt8">
+                <div class="plan-feature">✅ Daily mindfulness exercises</div>
+                <div class="plan-feature">✅ Weekly check-ins with counselor</div>
+                <div class="plan-feature">✅ Sleep quality monitoring</div>
+              </div>
+            </div>
+          </div>
+          <div class="plan-footer">
+            <div>
+              <div class="plan-price-orig">Rp 4.500.000</div>
+              <div class="plan-price">Rp 3.200.000</div>
+              <div class="plan-price-save">Save Rp 1.300.000</div>
+            </div>
+            <button class="btn btn-primary" style="height:44px;font-size:15px;border-radius:var(--radius-pill)">View Detail</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <button class="tab-item" onclick="go('home')"><span class="tab-icon">🏠</span><span class="tab-label">Home</span></button>
+      <button class="tab-item active"><span class="tab-icon">📋</span><span class="tab-label" style="color:var(--primary)">Health Plan</span></button>
+      <button class="tab-item" onclick="go('lab-results')"><span class="tab-icon">🧪</span><span class="tab-label">Lab Results</span></button>
+      <button class="tab-item" onclick="go('health-shop')"><span class="tab-icon">🛍</span><span class="tab-label">Health Shop</span></button>
+      <button class="tab-item" onclick="go('my-order')"><span class="tab-icon">📦</span><span class="tab-label">My Order</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════ HEALTH SHOP ══════════════ -->
+  <div class="screen" id="screen-health-shop">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Home</button>
+      <span class="navbar-title">Health Shop</span>
+      <button class="navbar-btn" style="position:relative">
+        🛒
+        <span style="position:absolute;top:4px;right:4px;width:8px;height:8px;background:var(--red);border-radius:50%"></span>
+      </button>
+    </div>
+    <div class="scroll" style="padding:16px 16px 24px">
+      <div class="search-bar mb16 fade-up">
+        <span class="search-icon">🔍</span>
+        <input placeholder="Search health products…">
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px" class="fade-up delay-1">
+        <div class="service-item"><div class="service-icon-wrap" style="background:#FFE8E8;width:52px;height:52px;border-radius:14px;font-size:22px">👃</div><span class="service-label">ENT &amp; Mouth</span></div>
+        <div class="service-item"><div class="service-icon-wrap" style="background:#E8F0FF;width:52px;height:52px;border-radius:14px;font-size:22px">🫁</div><span class="service-label">Respiratory</span></div>
+        <div class="service-item"><div class="service-icon-wrap" style="background:#E8FFE8;width:52px;height:52px;border-radius:14px;font-size:22px">💊</div><span class="service-label">Vitamins &amp; Minerals</span></div>
+        <div class="service-item"><div class="service-icon-wrap" style="background:#FFFBE8;width:52px;height:52px;border-radius:14px;font-size:22px">🦠</div><span class="service-label">Infection</span></div>
+        <div class="service-item"><div class="service-icon-wrap" style="background:#F5E8FF;width:52px;height:52px;border-radius:14px;font-size:22px">🫀</div><span class="service-label">Digestive</span></div>
+        <div class="service-item"><div class="service-icon-wrap" style="background:#E8F8FF;width:52px;height:52px;border-radius:14px;font-size:22px">🩺</div><span class="service-label">Medical Devices</span></div>
+        <div class="service-item"><div class="service-icon-wrap" style="background:#FFE8F0;width:52px;height:52px;border-radius:14px;font-size:22px">🦴</div><span class="service-label">Bone &amp; Joints</span></div>
+        <div class="service-item"><div class="service-icon-wrap" style="background:#F0F0F0;width:52px;height:52px;border-radius:14px;font-size:20px">＋</div><span class="service-label">Other</span></div>
+      </div>
+
+      <div class="section-label fade-up delay-2">You Might Also Need</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px" class="fade-up delay-2">
+        <div class="product-card">
+          <div class="product-img">🌿</div>
+          <div class="product-info">
+            <div style="font-size:13px;font-weight:600;color:var(--text);line-height:1.3">Promag Herbal 16ml, each 6s</div>
+            <div style="font-size:14px;font-weight:700;color:var(--primary);margin-top:6px">Rp 18.400</div>
+            <button class="btn btn-ghost mt8" style="height:32px;font-size:12px;border-radius:var(--radius-pill)">Add to Cart</button>
+          </div>
+        </div>
+        <div class="product-card">
+          <div class="product-img">💊</div>
+          <div class="product-info">
+            <div style="font-size:13px;font-weight:600;color:var(--text);line-height:1.3">L-Bio 30 Sachet, per Pcs</div>
+            <div style="font-size:14px;font-weight:700;color:var(--primary);margin-top:6px">Rp 15.000</div>
+            <button class="btn btn-ghost mt8" style="height:32px;font-size:12px;border-radius:var(--radius-pill)">Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label fade-up delay-3">Popular Products</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="fade-up delay-3">
+        <div class="product-card">
+          <div class="product-img">🍯</div>
+          <div class="product-info">
+            <div style="font-size:13px;font-weight:600;color:var(--text);line-height:1.3">Honey Propolis Spray 10ml</div>
+            <div style="font-size:14px;font-weight:700;color:var(--primary);margin-top:6px">Rp 45.000</div>
+            <button class="btn btn-ghost mt8" style="height:32px;font-size:12px;border-radius:var(--radius-pill)">Add to Cart</button>
+          </div>
+        </div>
+        <div class="product-card">
+          <div class="product-img">🌡️</div>
+          <div class="product-info">
+            <div style="font-size:13px;font-weight:600;color:var(--text);line-height:1.3">Digital Thermometer</div>
+            <div style="font-size:14px;font-weight:700;color:var(--primary);margin-top:6px">Rp 85.000</div>
+            <button class="btn btn-ghost mt8" style="height:32px;font-size:12px;border-radius:var(--radius-pill)">Add to Cart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <button class="tab-item" onclick="go('home')"><span class="tab-icon">🏠</span><span class="tab-label">Home</span></button>
+      <button class="tab-item" onclick="go('health-plan')"><span class="tab-icon">📋</span><span class="tab-label">Health Plan</span></button>
+      <button class="tab-item" onclick="go('lab-results')"><span class="tab-icon">🧪</span><span class="tab-label">Lab Results</span></button>
+      <button class="tab-item active"><span class="tab-icon">🛍</span><span class="tab-label" style="color:var(--primary)">Health Shop</span></button>
+      <button class="tab-item" onclick="go('my-order')"><span class="tab-icon">📦</span><span class="tab-label">My Order</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════ MY ORDER ══════════════ -->
+  <div class="screen" id="screen-my-order">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Home</button>
+      <span class="navbar-title">My Order</span>
+      <div style="width:36px"></div>
+    </div>
+    <div style="padding:0 0 0;background:var(--surface);flex-shrink:0">
+      <div style="display:flex;overflow-x:auto;border-bottom:0.5px solid var(--separator)" class="pills" style="padding:0;gap:0;border-radius:0">
+        <button style="flex-shrink:0;padding:12px 16px;border:none;background:none;font-family:var(--font);font-size:13px;font-weight:600;color:var(--primary);border-bottom:2px solid var(--primary);cursor:pointer">Lab Test</button>
+        <button style="flex-shrink:0;padding:12px 16px;border:none;background:none;font-family:var(--font);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer">Health Plan</button>
+        <button style="flex-shrink:0;padding:12px 16px;border:none;background:none;font-family:var(--font);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer">Health Shop</button>
+        <button style="flex-shrink:0;padding:12px 16px;border:none;background:none;font-family:var(--font);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer">Vaccination</button>
+        <button style="flex-shrink:0;padding:12px 16px;border:none;background:none;font-family:var(--font);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer">Consultation</button>
+      </div>
+      <div style="padding:12px 16px;background:var(--surface)">
+        <div class="search-bar"><span class="search-icon">🔍</span><input placeholder="Search your orders…"></div>
+      </div>
+      <div class="segment" style="margin:0 16px 12px">
+        <button class="seg-btn active">Activity</button>
+        <button class="seg-btn">History</button>
+      </div>
+    </div>
+    <div class="scroll" style="background:var(--bg)">
+      <div class="empty-state">
+        <div class="empty-icon">🧘</div>
+        <div class="empty-title">No Order Yet</div>
+        <div class="empty-sub">Comprehensive lab tests, without queue. Psst, Home Service is available for you!</div>
+        <button class="btn btn-primary" style="height:44px;width:auto;padding:0 28px;font-size:15px;border-radius:var(--radius-pill)" onclick="go('lab-test')">Book Lab Test</button>
+      </div>
+    </div>
+    <div class="tabbar">
+      <button class="tab-item" onclick="go('home')"><span class="tab-icon">🏠</span><span class="tab-label">Home</span></button>
+      <button class="tab-item" onclick="go('health-plan')"><span class="tab-icon">📋</span><span class="tab-label">Health Plan</span></button>
+      <button class="tab-item" onclick="go('lab-results')"><span class="tab-icon">🧪</span><span class="tab-label">Lab Results</span></button>
+      <button class="tab-item" onclick="go('health-shop')"><span class="tab-icon">🛍</span><span class="tab-label">Health Shop</span></button>
+      <button class="tab-item active"><span class="tab-icon">📦</span><span class="tab-label" style="color:var(--primary)">My Order</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════ PROFILE & SETTINGS ══════════════ -->
+  <div class="screen" id="screen-profile">
+    <div class="navbar">
+      <button class="navbar-btn back-btn" onclick="go('home')">‹ Back</button>
+      <span class="navbar-title">Profile &amp; Settings</span>
+      <div style="width:36px"></div>
+    </div>
+    <div class="scroll" style="padding:20px 16px 40px">
+      <!-- User card -->
+      <div class="card mb20 fade-up" style="padding:20px;display:flex;align-items:center;gap:16px">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0">😊</div>
+        <div style="flex:1">
+          <div style="font-size:18px;font-weight:700;color:var(--text)">John Doe</div>
+          <div style="font-size:14px;color:var(--text2);margin-top:2px">john.doe@example.com</div>
+        </div>
+        <button style="font-size:14px;font-weight:600;color:var(--primary);border:none;background:none;cursor:pointer">Edit</button>
+      </div>
+
+      <div class="section-label fade-up delay-1">Account</div>
+      <div class="list-section mb20 fade-up delay-1">
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#E8F0FF">👨‍👩‍👧‍👦</div>
+          <div class="list-row-content"><div class="list-row-title">Family Members</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#E8FFE8">💳</div>
+          <div class="list-row-content"><div class="list-row-title">Payment Methods</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#FFFBE8">🔔</div>
+          <div class="list-row-content"><div class="list-row-title">Notifications</div></div>
+          <span class="chevron">›</span>
+        </div>
+      </div>
+
+      <div class="section-label fade-up delay-2">App Settings</div>
+      <div class="list-section mb20 fade-up delay-2">
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#F5E8FF">🌐</div>
+          <div class="list-row-content"><div class="list-row-title">Language</div><div class="list-row-sub">English</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#FFE8E8">🔒</div>
+          <div class="list-row-content"><div class="list-row-title">Privacy &amp; Security</div></div>
+          <span class="chevron">›</span>
+        </div>
+      </div>
+
+      <div class="section-label fade-up delay-3">Support</div>
+      <div class="list-section mb24 fade-up delay-3">
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#E8F8FF">❓</div>
+          <div class="list-row-content"><div class="list-row-title">Help Center</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#E8FFE8">📄</div>
+          <div class="list-row-content"><div class="list-row-title">Terms &amp; Conditions</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="list-row">
+          <div class="list-row-icon" style="background:#F0F0F0">ℹ️</div>
+          <div class="list-row-content"><div class="list-row-title">About Salus</div><div class="list-row-sub">Version 1.0.0</div></div>
+          <span class="chevron">›</span>
+        </div>
+      </div>
+
+      <button class="btn btn-danger fade-up delay-4" onclick="go('welcome')">Log Out</button>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+  // ── Router ──
+  const screens = {
+    welcome: 'screen-welcome',
+    login: 'screen-login',
+    register: 'screen-register',
+    home: 'screen-home',
+    'chat-doctor': 'screen-chat-doctor',
+    'chat-window': 'screen-chat-window',
+    'lab-test': 'screen-lab-test',
+    vaccination: 'screen-vaccination',
+    consultation: 'screen-consultation',
+    'lab-results': 'screen-lab-results',
+    'clinic-locations': 'screen-clinic-locations',
+    'health-plan': 'screen-health-plan',
+    'health-shop': 'screen-health-shop',
+    'my-order': 'screen-my-order',
+    profile: 'screen-profile',
+  };
+
+  let current = 'welcome';
+
+  function go(name) {
+    if (!screens[name] || name === current) return;
+    const prev = document.getElementById(screens[current]);
+    const next = document.getElementById(screens[name]);
+    if (!next) return;
+
+    prev.classList.remove('active');
+    prev.classList.add('exit');
+    setTimeout(() => prev.classList.remove('exit'), 300);
+
+    next.classList.add('active');
+    // Re-trigger animations
+    next.querySelectorAll('.fade-up').forEach(el => {
+      el.style.animation = 'none';
+      el.offsetHeight;
+      el.style.animation = '';
+    });
+
+    // Scroll to top
+    const sc = next.querySelector('.scroll');
+    if (sc) sc.scrollTop = 0;
+
+    current = name;
+  }
+
+  // ── Helpers ──
+  function togglePw() {
+    const i = document.getElementById('pw-input');
+    i.type = i.type === 'password' ? 'text' : 'password';
+  }
+
+  function filterPill(el) {
+    el.closest('.pills').querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function segSwitch(el, showId, hideId) {
+    el.closest('.segment').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    const s = document.getElementById('consult-' + showId);
+    const h = document.getElementById('consult-' + hideId);
+    if (s) s.style.display = 'block';
+    if (h) h.style.display = 'none';
+  }
+
+  function sendMsg() {
+    const inp = document.getElementById('chat-msg');
+    const text = inp.value.trim();
+    if (!text) return;
+    const chat = inp.closest('.screen').querySelector('.scroll');
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:4px';
+    row.innerHTML = `<div class="bubble bubble-out">${text}</div><div class="bubble-time">Now</div>`;
+    chat.appendChild(row);
+    inp.value = '';
+    chat.scrollTop = chat.scrollHeight;
+    // Auto reply
+    setTimeout(() => {
+      const reply = document.createElement('div');
+      reply.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:4px';
+      reply.innerHTML = `<div class="bubble bubble-in">Thank you for sharing. I'll look into this for you. 🩺</div><div class="bubble-time">Now</div>`;
+      chat.appendChild(reply);
+      chat.scrollTop = chat.scrollHeight;
+    }, 1000);
+  }
+
+  // ── Init ──
+  document.getElementById(screens[current]).classList.add('active');
+
+  // Handle Enter in chat
+  document.getElementById('chat-msg').addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendMsg();
+  });
+</script>
+</body>
+</html>
